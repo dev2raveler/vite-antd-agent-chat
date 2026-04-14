@@ -1,73 +1,61 @@
-# React + TypeScript + Vite
+# vite-antd-agent-chat
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+React + TypeScript + Vite 기반 프런트엔드 프로젝트입니다.
 
-Currently, two official plugins are available:
+## 로컬 실행
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+권장 버전:
 
-## React Compiler
+- Node.js `22`
+- pnpm `10.30.2`
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+주요 스크립트:
 
-## Expanding the ESLint configuration
+- `pnpm dev`: 개발 서버 실행
+- `pnpm lint`: ESLint 검사
+- `pnpm test`: Vitest 단위 테스트 실행
+- `pnpm build`: TypeScript 검사 후 프로덕션 빌드 생성
 
-If you are developing a production application, we recommend updating the configuration to enable type-aware lint rules:
+## GitHub Actions CI/CD
 
-```js
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
+저장소에는 최소 구성의 GitHub Actions 워크플로가 포함되어 있습니다.
 
-      // Remove tseslint.configs.recommended and replace with this
-      tseslint.configs.recommendedTypeChecked,
-      // Alternatively, use this for stricter rules
-      tseslint.configs.strictTypeChecked,
-      // Optionally, add this for stylistic rules
-      tseslint.configs.stylisticTypeChecked,
+### CI
 
-      // Other configs...
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
-```
+파일: `.github/workflows/ci.yml`
 
-You can also install [eslint-plugin-react-x](https://github.com/Rel1cx/eslint-react/tree/main/packages/plugins/eslint-plugin-react-x) and [eslint-plugin-react-dom](https://github.com/Rel1cx/eslint-react/tree/main/packages/plugins/eslint-plugin-react-dom) for React-specific lint rules:
+- 트리거: `pull_request`, `push` to `main`
+- 단계: `pnpm install --frozen-lockfile` -> `pnpm lint` -> `pnpm test` -> `pnpm build`
+- 목적: PR 머지 전 품질 게이트 강제
 
-```js
-// eslint.config.js
-import reactX from 'eslint-plugin-react-x'
-import reactDom from 'eslint-plugin-react-dom'
+### CD
 
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
-      // Enable lint rules for React
-      reactX.configs['recommended-typescript'],
-      // Enable lint rules for React DOM
-      reactDom.configs.recommended,
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
-```
+파일: `.github/workflows/cd-vercel.yml`
+
+- 트리거: `CI` 워크플로 성공 후 `main` 브랜치 커밋
+- 방식: Vercel CLI로 production 배포
+- 목적: `main`에 반영된 커밋만 자동 배포
+
+## GitHub Secrets
+
+다음 secrets를 GitHub 저장소에 등록해야 합니다.
+
+- `VERCEL_TOKEN`
+- `VERCEL_ORG_ID`
+- `VERCEL_PROJECT_ID`
+
+값은 Vercel 프로젝트 연결 후 확인할 수 있습니다. 배포 워크플로는 이 값이 없으면 즉시 실패하도록 설정되어 있습니다.
+
+## 저장소 및 Vercel 설정
+
+최소 운영 기준:
+
+1. `main` 브랜치 보호 규칙을 켭니다.
+2. `CI` 워크플로를 필수 상태 체크로 지정합니다.
+3. Vercel Git Integration을 같이 쓰고 있다면 중복 배포가 발생하지 않도록 정리합니다.
+
+## 장애 확인 순서
+
+- CI 실패: `lint`, `test`, `build` 로그를 먼저 확인합니다.
+- CD 실패: `VERCEL_*` secrets 값과 Vercel 프로젝트 연결 상태를 확인합니다.
+- 배포 누락: `main` 브랜치에 머지된 커밋인지, 그리고 해당 커밋의 `CI`가 성공했는지 확인합니다.
